@@ -1,0 +1,119 @@
+{
+ "formato": "guildlands-personaje-1",
+ "nombre": "GRAN BARBA",
+ "raza": "dwarf",
+ "clase": "ranger",
+ "nivel": 16,
+ "mazmorras": 5,
+ "reparto": null,
+ "atributos_juego": [
+  8,
+  33,
+  15,
+  1,
+  9
+ ],
+ "puntos_sin_gastar": 0,
+ "equipo": {
+  "helm": {
+   "nombre": "Yelmo de Sombra",
+   "tipo": "Casco",
+   "rareza": "Poco común",
+   "nivel": 11,
+   "mods": [
+    [
+     "Vida",
+     "+15",
+     ""
+    ],
+    [
+     "Evasión",
+     "+1%",
+     "T1"
+    ],
+    [
+     "Agilidad",
+     "+3",
+     "T2"
+    ]
+   ],
+   "art": {
+    "a": "helm",
+    "c": 11,
+    "r": 1
+   }
+  },
+  "weapon": {
+   "nombre": "Ballesta de Tirador",
+   "tipo": "Arma",
+   "rareza": "Poco común",
+   "nivel": 11,
+   "mods": [
+    [
+     "Daño físico",
+     "+21",
+     "T2"
+    ],
+    [
+     "Chance de crítico",
+     "+1%",
+     "T1"
+    ]
+   ],
+   "art": {
+    "a": "weapon",
+    "c": 1,
+    "r": 16
+   },
+   "tipoArma": "Ballesta"
+  },
+  "shield": {
+   "nombre": "Escudo de Sombra",
+   "tipo": "Escudo",
+   "rareza": "Común",
+   "nivel": 11,
+   "mods": [
+    [
+     "Armadura",
+     "+4%",
+     ""
+    ],
+    [
+     "Evasión",
+     "+1%",
+     "T1"
+    ]
+   ],
+   "art": {
+    "a": "shield",
+    "c": 12,
+    "r": 0
+   }
+  },
+  "chest": {
+   "nombre": "Pechera de Vigor",
+   "tipo": "Torso",
+   "rareza": "Común",
+   "nivel": 0,
+   "mods": [
+    [
+     "Vida",
+     "+26",
+     "T1"
+    ]
+   ],
+   "art": {
+    "a": "armor",
+    "c": 4,
+    "r": 2
+   }
+  },
+  "ring1": null,
+  "ring2": null,
+  "amulet": null,
+  "cape": null,
+  "otros": {
+   "mods": []
+  }
+ }
+}

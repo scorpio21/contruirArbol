@@ -105,7 +105,10 @@ public partial class MainForm : Form
     }
 
     // ---- Solapa «Ejemplo del personaje»: ficha.html (HTML/CSS original del juego) dentro de un WebView2 ----
-    bool _fichaListo, _fichaIniciando;
+    bool _fichaListo, _fichaIniciando, _fichaCargada;
+    TaskCompletionSource? _navTcs;
+    string _nombrePj = "";
+    string? _juegoJson;   // datos del juego (sheet) del personaje importado: alimentan el panel de Estadísticas de la ficha
     const double FichaAncho = 1400, FichaAlto = 830;      // tamaño de referencia con el que se ve entera
 
     void tabMain_SelectedIndexChanged(object? sender, EventArgs e)
@@ -141,7 +144,7 @@ public partial class MainForm : Form
             cw.Settings.IsZoomControlEnabled = false;
             cw.Settings.IsStatusBarEnabled = false;
             cw.WebMessageReceived += cw_WebMessageReceived;
-            cw.NavigationCompleted += (_, _) => { PushFicha(); if (chkEquipoFicha.Checked) _ = RellenarDesdeFicha(false, true); };
+            cw.NavigationCompleted += (_, _) => { _fichaCargada = true; _navTcs?.TrySetResult(); PushFicha(); if (chkEquipoFicha.Checked) _ = RellenarDesdeFicha(false, true); };
             cw.Navigate("https://guildlands.local/ficha.html");
             _fichaListo = true;
             AjustarZoomFicha();
@@ -159,6 +162,149 @@ public partial class MainForm : Form
         "human" => "Humano", "elf" => "Elfo", "orc" => "Orco", "drow" => "Drow", "dwarf" => "Enano", "gnome" => "Gnomo", _ => r
     };
 
+    /// <summary>Carga la ficha si aún no se ha abierto (hace falta para leer/escribir el equipo).</summary>
+    async Task<bool> AsegurarFichaAsync()
+    {
+        if (_fichaCargada && wvFicha.CoreWebView2 != null) return true;
+        tabMain.SelectedTab = tabFicha;                                   // normalmente dispara IniciarFichaAsync
+        if (!_fichaListo && !_fichaIniciando) _ = IniciarFichaAsync();    // por si la solapa ya estaba seleccionada
+        // Espera sondeando (máx. 20 s). Antes se esperaba a un TaskCompletionSource que IniciarFichaAsync podía
+        // sustituir, y entonces la app se quedaba colgada los 20 s completos.
+        for (int i = 0; i < 200 && !(_fichaCargada && wvFicha.CoreWebView2 != null); i++) await Task.Delay(100);
+        return _fichaCargada && wvFicha.CoreWebView2 != null;
+    }
+
+    async void mnuGuardarPj_Click(object? sender, EventArgs e)
+    {
+        if (!await AsegurarFichaAsync()) { MessageBox.Show("No se pudo cargar la ficha (WebView2), que es donde está el equipo.", "Guardar personaje"); return; }
+        using var dlg = new SaveFileDialog { Filter = "Personaje de Guildlands (*.json)|*.json", FileName = _nombrePj.Length > 0 ? _nombrePj : "personaje", Title = "Guardar personaje" };
+        if (dlg.ShowDialog() != DialogResult.OK) return;
+        try
+        {
+            string raw = await wvFicha.CoreWebView2.ExecuteScriptAsync("GLGetItems()");
+            string itemsJson = System.Text.Json.JsonSerializer.Deserialize<string>(raw) ?? "{}";
+            var obj = new Dictionary<string, object?>
+            {
+                ["formato"] = "guildlands-personaje-1",
+                ["nombre"] = _nombrePj.Length > 0 ? _nombrePj : Path.GetFileNameWithoutExtension(dlg.FileName),   // nombre del personaje (no del archivo): la ficha busca la figura con él
+                ["raza"] = (string)cmbRace.SelectedItem!, ["clase"] = CurrentClass,
+                ["nivel"] = (int)nudLevel.Value, ["mazmorras"] = (int)nudDungeons.Value,
+                ["reparto"] = nudAlloc.Select(n => (int)n.Value).ToArray(),
+                ["equipo"] = System.Text.Json.JsonDocument.Parse(itemsJson).RootElement.Clone()
+            };
+            if (_juegoJson != null) obj["juego"] = System.Text.Json.JsonDocument.Parse(_juegoJson).RootElement.Clone();
+            File.WriteAllText(dlg.FileName, System.Text.Json.JsonSerializer.Serialize(obj, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            if (_nombrePj.Length == 0) _nombrePj = Path.GetFileNameWithoutExtension(dlg.FileName);
+            PushFicha();
+        }
+        catch (Exception ex) { MessageBox.Show("No se pudo guardar el personaje.\n\n" + ex.Message, "Guardar personaje"); }
+    }
+
+    async void mnuAbrirPj_Click(object? sender, EventArgs e)
+    {
+        using var dlg = new OpenFileDialog { Filter = "Personaje de Guildlands (*.json)|*.json", Title = "Abrir personaje" };
+        if (dlg.ShowDialog() != DialogResult.OK) return;
+        await AbrirPersonajeAsync(File.ReadAllText(dlg.FileName), "Abrir personaje");
+    }
+
+    /// <summary>Importar del juego: pegar el JSON de «sheet» → se convierte y se carga como un personaje abierto.</summary>
+    async void mnuImportarJuego_Click(object? sender, EventArgs e)
+    {
+        using var dlg = new ImportarForm((int)nudDungeons.Value);
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+        // Se pueden pegar varias respuestas seguidas (sheet, spells, prayer, food, items): se reparten solas, el sheet primero.
+        var partes = ImportadorJuego.SepararJson(dlg.SheetJson);
+        if (partes.Count == 0) partes.Add(dlg.SheetJson);
+        var sheets = partes.Where(p => ImportadorJuego.Tipo(p) == "sheet").ToList();
+        var extras = partes.Where(p => ImportadorJuego.Tipo(p) != "sheet").ToList();
+        if (sheets.Count > 1) { MessageBox.Show("Has pegado más de un «sheet». Importa un personaje cada vez.", "Importar del juego"); return; }
+
+        var hechos = new List<string>(); var fallos = new List<string>(); var graves = new List<string>(); bool sinIcono = false;
+        if (sheets.Count == 1)
+        {
+            try
+            {
+                string json = ImportadorJuego.Convertir(sheets[0], dlg.Mazmorras, out var avisos);
+                await AbrirPersonajeAsync(json, "Importar del juego");
+                hechos.Add("sheet");
+                sinIcono = avisos.Any(a => a.Contains("sin icono"));
+                graves = avisos.Where(a => !a.Contains("sin icono") && !a.StartsWith("Mascota:")).ToList();
+            }
+            catch (Exception ex) { MessageBox.Show("No se pudo importar.\n\n" + ex.Message, "Importar del juego"); return; }
+        }
+        else if (_juegoJson == null && extras.Count > 0)
+        {
+            MessageBox.Show("Primero importa el «sheet» del personaje (puedes pegarlo junto con los demás).", "Importar del juego"); return;
+        }
+
+        // Orden fijo para que el resultado no dependa del orden de pegado.
+        foreach (var tipo in new[] { "hechizos", "plegaria", "comida", "inventario" })
+            foreach (var x in extras.Where(p => ImportadorJuego.Tipo(p) == tipo))
+            {
+                try
+                {
+                    _juegoJson = tipo switch
+                    {
+                        "hechizos" => ImportadorJuego.AgregarHechizos(_juegoJson!, x),
+                        "plegaria" => ImportadorJuego.AgregarPlegaria(_juegoJson!, x),
+                        "comida" => ImportadorJuego.AgregarComida(_juegoJson!, x),
+                        _ => ImportadorJuego.AgregarInventario(_juegoJson!, x),
+                    };
+                    hechos.Add(tipo);
+                }
+                catch (Exception ex) { fallos.Add(tipo + ": " + ex.Message); }
+            }
+
+        if (extras.Count > 0 && _juegoJson != null && wvFicha.CoreWebView2 != null)
+            await wvFicha.CoreWebView2.ExecuteScriptAsync("GLSetSheet(" + System.Text.Json.JsonSerializer.Serialize(_juegoJson) + ")");
+
+        lblStatus.Text = (hechos.Count > 0 ? "Importado: " + string.Join(", ", hechos) + (sheets.Count == 1 ? " · " + _nombrePj : "") + ". Usa Archivo → Guardar personaje para conservarlo." : "Nada que importar.")
+            + (sinIcono ? " (Hay objetos sin icono: elígelos en la ficha.)" : "");
+        if (graves.Count > 0) MessageBox.Show("Importado, con avisos:\n\n• " + string.Join("\n• ", graves), "Importar del juego");
+        if (fallos.Count > 0) MessageBox.Show("No se pudo importar:\n\n• " + string.Join("\n• ", fallos), "Importar del juego");
+    }
+
+    async Task AbrirPersonajeAsync(string textoJson, string titulo)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(textoJson);
+            var r = doc.RootElement;
+            if (!r.TryGetProperty("formato", out var f) || f.GetString() != "guildlands-personaje-1") throw new InvalidDataException("No es un archivo de personaje de esta aplicación.");
+            if (!await AsegurarFichaAsync()) throw new InvalidOperationException("No se pudo cargar la ficha (WebView2).");
+            _nombrePj = r.TryGetProperty("nombre", out var nm) ? nm.GetString() ?? "" : "";
+            _loading = true;
+            cmbRace.SelectedItem = r.GetProperty("raza").GetString(); SelectClass(r.GetProperty("clase").GetString()!);
+            nudLevel.Value = r.GetProperty("nivel").GetInt32(); nudDungeons.Value = r.GetProperty("mazmorras").GetInt32();
+            if (r.TryGetProperty("reparto", out var rep) && rep.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                int i = 0; foreach (var x in rep.EnumerateArray()) { if (i < 5) nudAlloc[i].Value = x.GetInt32(); i++; }
+            }
+            else if (r.TryGetProperty("atributos_juego", out var ag) && ag.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                // archivo importado del juego: reparto = atributos de la hoja (sin equipo) − base de clase/raza
+                for (int k = 0; k < 5; k++) nudAlloc[k].Value = 0;
+                var ba = GuildlandsTree.Core.StatModel.BaseAttrs(BuildParams());
+                int i = 0;
+                foreach (var x in ag.EnumerateArray())
+                {
+                    if (i < 5) nudAlloc[i].Value = Math.Clamp((int)Math.Round(x.GetInt32() - ba[i]), (int)nudAlloc[i].Minimum, (int)nudAlloc[i].Maximum);
+                    i++;
+                }
+            }
+            _loading = false;
+            ApplyDefaultWeights(); CheckAlloc();
+            await wvFicha.CoreWebView2.ExecuteScriptAsync("GLSetItems(" + System.Text.Json.JsonSerializer.Serialize(r.GetProperty("equipo").GetRawText()) + ")");
+            _juegoJson = r.TryGetProperty("juego", out var jg) && jg.ValueKind == System.Text.Json.JsonValueKind.Object ? jg.GetRawText() : null;
+            await wvFicha.CoreWebView2.ExecuteScriptAsync("GLSetSheet(" + (_juegoJson == null ? "null" : System.Text.Json.JsonSerializer.Serialize(_juegoJson)) + ")");
+            PushFicha();
+            chkEquipoFicha.Checked = true;                    // el equipo de la ficha rellena los campos
+            if (chkEquipoFicha.Checked) _ = RellenarDesdeFicha(false, true);
+        }
+        catch (Exception ex) { _loading = false; MessageBox.Show("No se pudo abrir el personaje.\n\n" + ex.Message, titulo); }
+    }
+
     bool _fichaSync;   // evita el bucle ficha → campos → ficha
 
     /// <summary>App → ficha: base de clase/raza, puntos repartidos y nivel actuales.</summary>
@@ -168,11 +314,19 @@ public partial class MainForm : Form
         try
         {
             var bp = BuildParams(); var ba = GuildlandsTree.Core.StatModel.BaseAttrs(bp);
-            string js = string.Format(CultureInfo.InvariantCulture, "GLInit({{base:[{0}],alloc:[{1}],nivel:{2},clase:'{3}',raza:'{4}'}})",
+            string js = string.Format(CultureInfo.InvariantCulture, "GLInit({{base:[{0}],alloc:[{1}],nivel:{2},clase:'{3}',raza:'{4}'{5}}})",
                 string.Join(",", Enumerable.Range(0, 5).Select(i => (ba[i] - bp.Alloc[i]).ToString(CultureInfo.InvariantCulture))),
                 string.Join(",", bp.Alloc), (int)nudLevel.Value,
-                GuildlandsTree.Core.ClassData.Current.Classes[bp.Class].Name.Replace("'", ""), NombreRaza(bp.Race));
+                GuildlandsTree.Core.ClassData.Current.Classes[bp.Class].Name.Replace("'", ""), NombreRaza(bp.Race),
+                _nombrePj.Length > 0 ? ",nombre:'" + _nombrePj.Replace("'", "").Replace("\\", "") + "'" : "");
             _ = wvFicha.CoreWebView2.ExecuteScriptAsync(js);
+            var raiz = BuscarRaizFicha();                       // capas disponibles para el selector de iconos
+            var dirCapas = raiz == null ? null : Path.Combine(raiz, "guildlands_assets", "items", "cape-icons");
+            if (dirCapas != null && Directory.Exists(dirCapas))
+            {
+                var capas = Directory.GetFiles(dirCapas, "*.png").Select(f => Path.GetFileName(f)).OrderBy(f => f);
+                _ = wvFicha.CoreWebView2.ExecuteScriptAsync("GLCapes(" + System.Text.Json.JsonSerializer.Serialize(capas) + ")");
+            }
         }
         catch { /* combinación raza/clase aún sin elegir */ }
     }
@@ -284,6 +438,7 @@ public partial class MainForm : Form
     void mnuAcercaDe_Click(object? sender, EventArgs e) => MessageBox.Show(
         "Guildlands · Optimizador del árbol de pasivas\n" +
         $"Datos del árbol: versión {_tree.Meta.Version} ({_tree.Nodes.Count} nodos), {ClassData.Current.Classes.Count} clases\n" +
+        "Compilación: 2026-11-29 · estadísticas reales\n" +
         "Herramienta no oficial. Las ponderaciones del score son suposiciones editables, no datos del juego.",
         "Acerca de", MessageBoxButtons.OK, MessageBoxIcon.Information);
     void btnAbrir_Click(object? sender, EventArgs e)
@@ -351,6 +506,9 @@ public partial class MainForm : Form
 
     void EvaluateLink()
     {
+        // Dos enlaces pegados (separados por espacio o salto de línea) → comparación A (primero) frente a B (segundo).
+        var enlaces = System.Text.RegularExpressions.Regex.Matches(txtUrlIn.Text, @"https?://\S+").Select(m => m.Value).ToList();
+        if (enlaces.Count >= 2) { txtCmpA.Text = enlaces[0]; txtCmpB.Text = enlaces[1]; CompararEnlaces(enlaces[0], enlaces[1]); return; }
         try
         {
             var u = UrlCodec.ParseUrl(txtUrlIn.Text.Trim());
@@ -369,6 +527,114 @@ public partial class MainForm : Form
             lblStatus.Text = "Enlace evaluado.";
         }
         catch (Exception ex) { lblStatus.Text = "No pude leer el enlace: " + ex.Message; }
+    }
+
+    void btnComparar_Click(object sender, EventArgs e)
+    {
+        string a = txtCmpA.Text.Trim(), b = txtCmpB.Text.Trim();
+        if (a.Length == 0 || b.Length == 0) { lblStatus.Text = "Pega los dos enlaces (A y B) en la pestaña «Comparar árboles»."; return; }
+        CompararEnlaces(a, b);
+    }
+
+    /// <summary>Evalúa dos enlaces con el MISMO personaje, equipo y pesos (los del primero) y los enfrenta.</summary>
+    void CompararEnlaces(string urlA, string urlB)
+    {
+        try
+        {
+            var a = UrlCodec.ParseUrl(urlA); var b = UrlCodec.ParseUrl(urlB);
+            if (!ClassData.Current.Classes.ContainsKey(a.Class)) throw new InvalidDataException($"clase desconocida «{a.Class}»");
+            var avisos = new List<string>();
+            if (a.Class != b.Class || a.Race != b.Race || a.Level != b.Level || a.Dungeons != b.Dungeons)
+                avisos.Add("Los dos enlaces no son del mismo personaje (clase, raza, nivel o mazmorras): la comparación no es justa.");
+            if (a.Alloc != null && b.Alloc != null && !a.Alloc.SequenceEqual(b.Alloc))
+                avisos.Add("El reparto de atributos es distinto entre los dos enlaces; se usa el del primero para ambos.");
+            if (a.Version != _tree.Meta.Version || b.Version != _tree.Meta.Version)
+                avisos.Add($"Algún enlace es de otra versión del árbol (datos: {_tree.Meta.Version}); los IDs pueden no coincidir.");
+
+            bool cambia = CurrentClass != a.Class;
+            _loading = true; SelectClass(a.Class); _loading = false;
+            if (cambia) ApplyDefaultWeights();
+            cmbRace.SelectedItem = a.Race; nudLevel.Value = a.Level; nudDungeons.Value = a.Dungeons;
+            if (a.Alloc is { Length: 5 }) for (int i = 0; i < 5; i++) nudAlloc[i].Value = a.Alloc[i];
+            var p = BuildParams();
+            _clase = a.Class;
+            var (ea, ga) = Optimizer.BestGlyphs(_tree, p, a.Ids);
+            var (eb, gb) = Optimizer.BestGlyphs(_tree, p, b.Ids);
+            bool va = _tree.IsValid(p, a.Ids), vb = _tree.IsValid(p, b.Ids);
+            double m = ClassData.Current.Constants["globalDamageMult"];
+
+            var filas = new List<(string n, double x, double y, string f, bool menorEsMejor)>
+            {
+                ("Score (propio, no del juego)", ea.Score, eb.Score, "F3", false),
+                ("Daño físico", ea.S("physicalDamage") * m, eb.S("physicalDamage") * m, "F0", false),
+                ("Daño mágico", ea.S("magicDamage") * m, eb.S("magicDamage") * m, "F0", false),
+                ("Vida", ea.S("maxHp"), eb.S("maxHp"), "F0", false),
+                ("Maná", ea.S("maxMana"), eb.S("maxMana"), "F0", false),
+                ("Armadura", ea.S("armor"), eb.S("armor"), "F1", false),
+                ("Crítico %", ea.S("critChance"), eb.S("critChance"), "F1", false),
+                ("Daño crítico %", ea.S("critDamage"), eb.S("critDamage"), "F0", false),
+                ("Vel. ataque", ea.S("attackSpeed"), eb.S("attackSpeed"), "F0", false),
+                ("Vel. lanzamiento", ea.S("castSpeed"), eb.S("castSpeed"), "F0", false),
+                ("Regen. maná", ea.S("manaRegen"), eb.S("manaRegen"), "F2", false),
+                ("Curación hecha %", ea.S("healIncrease"), eb.S("healIncrease"), "F1", false),
+                ("Evasión", ea.S("evasion"), eb.S("evasion"), "F1", false),
+                ("Bloqueo", ea.S("block"), eb.S("block"), "F0", false),
+                ("Enfriamiento −%", ea.S("cooldownPct"), eb.S("cooldownPct"), "F0", false),
+                ("Coste de maná −%", ea.S("manaCostPct"), eb.S("manaCostPct"), "F0", false),
+                ("Ranuras de hechizo", ea.Sums.GetValueOrDefault("spellSlots"), eb.Sums.GetValueOrDefault("spellSlots"), "F0", false),
+            };
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"COMPARACIÓN · {ClassData.Current.Classes[_clase].Name} · {p.Race} · nivel {p.Level} · {p.Budget} puntos");
+            sb.AppendLine("A = primer enlace (el tuyo)   ·   B = segundo enlace");
+            foreach (var s in avisos) sb.AppendLine("⚠ " + s);
+            sb.AppendLine();
+            sb.AppendLine($"{"",-20}{"A",12}{"B",12}{"B − A",12}");
+            foreach (var (n, x, y, f, _) in filas)
+            {
+                if (Math.Abs(x) < 1e-9 && Math.Abs(y) < 1e-9) continue;
+                double d = y - x;
+                sb.AppendLine($"{n,-20}{x.ToString(f),12}{y.ToString(f),12}{(Math.Abs(d) < 1e-9 ? "=" : (d > 0 ? "+" : "") + d.ToString(f)),12}");
+            }
+            sb.AppendLine($"{"Nodos usados",-20}{a.Ids.Count,12}{b.Ids.Count,12}{b.Ids.Count - a.Ids.Count,12}");
+            sb.AppendLine($"{"Build válido",-20}{(va ? "sí" : "NO"),12}{(vb ? "sí" : "NO"),12}");
+            sb.AppendLine();
+
+            var mejoresB = filas.Skip(1).Where(f => f.y - f.x > 1e-9).Select(f => f.n).ToList();
+            var mejoresA = filas.Skip(1).Where(f => f.x - f.y > 1e-9).Select(f => f.n).ToList();
+            string quien = mejoresA.Count == 0 && mejoresB.Count == 0 ? "empatan" : mejoresA.Count == 0 ? "B mejora" : mejoresB.Count == 0 ? "A mejora" : "mixto";
+            sb.AppendLine("B supera a A en: " + (mejoresB.Count == 0 ? "—" : string.Join(", ", mejoresB)));
+            sb.AppendLine("A supera a B en: " + (mejoresA.Count == 0 ? "—" : string.Join(", ", mejoresA)));
+            sb.AppendLine("No hay un «ganador» único: depende de qué te importe (daño, aguante…). El «score» es una medida propia del optimizador, no del juego.");
+            sb.AppendLine();
+
+            string Lista(IEnumerable<int> ids)
+            {
+                var l = ids.Select(i => _tree.Nodes[i]).ToList();
+                var mayores = l.Where(n => n.Type is "notable" or "key" or "choice").OrderBy(n => n.Name).Select(n => $"  · {n.Name} ({n.Type})");
+                int menores = l.Count - l.Count(n => n.Type is "notable" or "key" or "choice");
+                return string.Join("\n", mayores) + (menores > 0 ? $"\n  · + {menores} nodos menores/otros" : "");
+            }
+            var soloA = a.Ids.Except(b.Ids).ToList(); var soloB = b.Ids.Except(a.Ids).ToList();
+            sb.AppendLine($"Solo en A ({soloA.Count} nodos):\n{Lista(soloA)}");
+            sb.AppendLine();
+            sb.AppendLine($"Solo en B ({soloB.Count} nodos):\n{Lista(soloB)}");
+            if (ga.Count > 0 || gb.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Glifos A: " + (ga.Count == 0 ? "—" : string.Join(", ", ga.Select(kv => $"nexo {kv.Key} = {kv.Value}"))));
+                sb.AppendLine("Glifos B: " + (gb.Count == 0 ? "—" : string.Join(", ", gb.Select(kv => $"nexo {kv.Key} = {kv.Value}"))));
+            }
+            rtbCmp.Text = sb.ToString();
+            if (_canvas != null)
+            {
+                var shown = new HashSet<int>(a.Ids) { _tree.Meta.RaceStart[p.Race] };
+                _canvas.Race = p.Race; _canvas.SetChosen(shown);
+            }
+            tabMain.SelectedTab = tabComparar;
+            lblStatus.Text = $"Comparados dos enlaces: {quien}. (El árbol dibujado es el de A.)";
+        }
+        catch (Exception ex) { lblStatus.Text = "No pude comparar los enlaces: " + ex.Message; }
     }
 
     void ShowResult(Params p, HashSet<int> ids, Eval e, Dictionary<int, string> gl, bool? valid)

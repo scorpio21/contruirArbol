@@ -1,5 +1,7 @@
 using GuildlandsTree.Core;
 
+if (args.Length >= 2 && args[0] == "verify") Environment.Exit(GuildlandsTree.Cli.Verify.Run(args[1]));
+
 // Prueba de humo. Sin argumentos: comprueba que el modelo reproduce los números del prototipo Python.
 //   dotnet run --project Cli          -> solo evaluación (segundos)
 //   dotnet run --project Cli opt      -> además optimiza el paladín (tarda ~1-3 min)

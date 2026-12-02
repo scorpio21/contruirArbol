@@ -6,16 +6,21 @@ namespace GuildlandsTree.App
 
         private System.ComponentModel.IContainer components = null;
         private MenuStrip menuMain;
-        private ToolStripMenuItem mnuArchivo, mnuEjemplo, mnuSalir, mnuAyuda, mnuComoUsarlo, mnuAcercaDe;
+        private ToolStripMenuItem mnuArchivo, mnuEjemplo, mnuGuardarPj, mnuAbrirPj, mnuImportarJuego, mnuSalir, mnuAyuda, mnuComoUsarlo, mnuAcercaDe;
         private Panel pnlLeft, pnlCampos, pnlBotones, pnlRight, pnlEnlace, pnlArbol;
-        private Button btnGo, btnCancel, btnEval, btnCopy, btnAbrir;
+        private LaVolpe.Buttons.Net.LaVolpeButton btnGo, btnCancel, btnEval, btnCopy, btnAbrir;
         private Label lblEnlaceIn, lblEnlaceOut, lblStatus;
         private TextBox txtUrlIn, txtUrlOut;
         private TabControl tabMain;
-        private TabPage tabArbol, tabResumen, tabNodos, tabFicha;
+        private TabPage tabArbol, tabResumen, tabNodos, tabFicha, tabComparar;
+        private Panel pnlCmp;
+        private Label lblCmpA, lblCmpB;
+        private TextBox txtCmpA, txtCmpB;
+        private LaVolpe.Buttons.Net.LaVolpeButton btnComparar;
+        private RichTextBox rtbCmp;
         private Microsoft.Web.WebView2.WinForms.WebView2 wvFicha;
         private Panel pnlFicha;
-        private Button btnFichaAEquipo;
+        private LaVolpe.Buttons.Net.LaVolpeButton btnFichaAEquipo;
         private Label lblFichaInfo;
         private RichTextBox rtb;
         private ListView lv;
@@ -67,7 +72,7 @@ namespace GuildlandsTree.App
         private Label lblGCritPct;
         private NumericUpDown nudGCritPct;
         private Label lblSecPesos;
-        private Button btnPesos;
+        private LaVolpe.Buttons.Net.LaVolpeButton btnPesos;
         private Label lblWPhys;
         private NumericUpDown nudWPhys;
         private Label lblWMagic;
@@ -114,17 +119,19 @@ namespace GuildlandsTree.App
         #region Windows Form Designer generated code
         private void InitializeComponent()
         {
-            menuMain = new MenuStrip(); mnuArchivo = new ToolStripMenuItem(); mnuSalir = new ToolStripMenuItem(); mnuEjemplo = new ToolStripMenuItem();
+            menuMain = new MenuStrip(); mnuArchivo = new ToolStripMenuItem(); mnuSalir = new ToolStripMenuItem(); mnuEjemplo = new ToolStripMenuItem(); mnuGuardarPj = new ToolStripMenuItem(); mnuAbrirPj = new ToolStripMenuItem(); mnuImportarJuego = new ToolStripMenuItem();
             mnuAyuda = new ToolStripMenuItem(); mnuComoUsarlo = new ToolStripMenuItem(); mnuAcercaDe = new ToolStripMenuItem();
             menuMain.SuspendLayout();
             pnlLeft = new Panel(); pnlCampos = new Panel(); pnlBotones = new Panel();
             pnlRight = new Panel(); pnlEnlace = new Panel(); pnlArbol = new Panel();
-            btnGo = new Button(); btnCancel = new Button(); btnEval = new Button(); btnCopy = new Button(); btnAbrir = new Button();
+            btnGo = new LaVolpe.Buttons.Net.LaVolpeButton(); btnCancel = new LaVolpe.Buttons.Net.LaVolpeButton(); btnEval = new LaVolpe.Buttons.Net.LaVolpeButton(); btnCopy = new LaVolpe.Buttons.Net.LaVolpeButton(); btnAbrir = new LaVolpe.Buttons.Net.LaVolpeButton();
             lblEnlaceIn = new Label(); lblEnlaceOut = new Label(); lblStatus = new Label();
             txtUrlIn = new TextBox(); txtUrlOut = new TextBox();
-            tabMain = new TabControl(); tabArbol = new TabPage(); tabResumen = new TabPage(); tabNodos = new TabPage(); tabFicha = new TabPage();
+            tabMain = new TabControl(); tabArbol = new TabPage(); tabResumen = new TabPage(); tabNodos = new TabPage(); tabFicha = new TabPage(); tabComparar = new TabPage();
+            pnlCmp = new Panel(); lblCmpA = new Label(); lblCmpB = new Label(); txtCmpA = new TextBox(); txtCmpB = new TextBox();
+            btnComparar = new LaVolpe.Buttons.Net.LaVolpeButton(); rtbCmp = new RichTextBox();
             wvFicha = new Microsoft.Web.WebView2.WinForms.WebView2();
-            pnlFicha = new Panel(); btnFichaAEquipo = new Button(); lblFichaInfo = new Label();
+            pnlFicha = new Panel(); btnFichaAEquipo = new LaVolpe.Buttons.Net.LaVolpeButton(); lblFichaInfo = new Label();
             rtb = new RichTextBox(); lv = new ListView();
             colId = new ColumnHeader(); colTipo = new ColumnHeader(); colNombre = new ColumnHeader(); colEfecto = new ColumnHeader();
 
@@ -175,7 +182,7 @@ namespace GuildlandsTree.App
             lblGCritPct = new Label();
             nudGCritPct = new NumericUpDown();
             lblSecPesos = new Label();
-            btnPesos = new Button();
+            btnPesos = new LaVolpe.Buttons.Net.LaVolpeButton();
             lblWPhys = new Label();
             nudWPhys = new NumericUpDown();
             lblWMagic = new Label();
@@ -246,7 +253,7 @@ namespace GuildlandsTree.App
             ((System.ComponentModel.ISupportInitialize)nudTime).BeginInit();
             pnlLeft.SuspendLayout(); pnlCampos.SuspendLayout(); pnlBotones.SuspendLayout();
             pnlRight.SuspendLayout(); pnlEnlace.SuspendLayout(); tabMain.SuspendLayout();
-            tabArbol.SuspendLayout(); tabResumen.SuspendLayout(); tabNodos.SuspendLayout(); tabFicha.SuspendLayout();
+            tabArbol.SuspendLayout(); tabResumen.SuspendLayout(); tabNodos.SuspendLayout(); tabFicha.SuspendLayout(); tabComparar.SuspendLayout(); pnlCmp.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)wvFicha).BeginInit();
             SuspendLayout();
 
@@ -667,8 +674,8 @@ namespace GuildlandsTree.App
             btnPesos.Name = "btnPesos";
             btnPesos.Size = new Size(360, 26);
             btnPesos.TabIndex = 24;
-            btnPesos.Text = "Pesos por defecto de la clase";
-            btnPesos.UseVisualStyleBackColor = true;
+            btnPesos.Caption = "Pesos por defecto de la clase";
+            btnPesos.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnPesos.Click += btnPesos_Click;
             // 
             // lblWPhys
@@ -1117,8 +1124,8 @@ namespace GuildlandsTree.App
             btnGo.Name = "btnGo";
             btnGo.Size = new Size(130, 32);
             btnGo.TabIndex = 100;
-            btnGo.Text = "Generar árbol";
-            btnGo.UseVisualStyleBackColor = true;
+            btnGo.Caption = "Generar árbol";
+            btnGo.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnGo.Click += btnGo_Click;
             // 
             // btnCancel
@@ -1128,8 +1135,8 @@ namespace GuildlandsTree.App
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(90, 32);
             btnCancel.TabIndex = 101;
-            btnCancel.Text = "Cancelar";
-            btnCancel.UseVisualStyleBackColor = true;
+            btnCancel.Caption = "Cancelar";
+            btnCancel.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnCancel.Click += btnCancel_Click;
             // 
             // pnlBotones
@@ -1167,8 +1174,8 @@ namespace GuildlandsTree.App
             btnEval.Location = new Point(8, 54);
             btnEval.Name = "btnEval";
             btnEval.Size = new Size(110, 30);
-            btnEval.Text = "Evaluar enlace";
-            btnEval.UseVisualStyleBackColor = true;
+            btnEval.Caption = "Evaluar enlace";
+            btnEval.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnEval.Click += btnEval_Click;
             // 
             // btnCopy
@@ -1176,8 +1183,8 @@ namespace GuildlandsTree.App
             btnCopy.Location = new Point(188, 142);
             btnCopy.Name = "btnCopy";
             btnCopy.Size = new Size(110, 30);
-            btnCopy.Text = "Copiar enlace";
-            btnCopy.UseVisualStyleBackColor = true;
+            btnCopy.Caption = "Copiar enlace";
+            btnCopy.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnCopy.Click += btnCopy_Click;
             // 
             // btnAbrir
@@ -1185,8 +1192,8 @@ namespace GuildlandsTree.App
             btnAbrir.Location = new Point(8, 142);
             btnAbrir.Name = "btnAbrir";
             btnAbrir.Size = new Size(170, 30);
-            btnAbrir.Text = "Abrir en el navegador";
-            btnAbrir.UseVisualStyleBackColor = true;
+            btnAbrir.Caption = "Abrir en el navegador";
+            btnAbrir.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnAbrir.Click += btnAbrir_Click;
             // 
             // lblEnlaceOut
@@ -1243,6 +1250,27 @@ namespace GuildlandsTree.App
             tabResumen.Name = "tabResumen";
             tabResumen.Text = "Resumen";
             // 
+            // tabComparar  (dos enlaces del planificador frente a frente)
+            // 
+            lblCmpA.AutoSize = true; lblCmpA.Location = new Point(8, 8); lblCmpA.Name = "lblCmpA";
+            lblCmpA.Text = "Enlace A (el tuyo):";
+            txtCmpA.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            txtCmpA.Location = new Point(8, 28); txtCmpA.Name = "txtCmpA"; txtCmpA.Size = new Size(800, 23);
+            lblCmpB.AutoSize = true; lblCmpB.Location = new Point(8, 58); lblCmpB.Name = "lblCmpB";
+            lblCmpB.Text = "Enlace B (con el que lo comparas):";
+            txtCmpB.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            txtCmpB.Location = new Point(8, 78); txtCmpB.Name = "txtCmpB"; txtCmpB.Size = new Size(800, 23);
+            btnComparar.Location = new Point(8, 108); btnComparar.Name = "btnComparar"; btnComparar.Size = new Size(110, 30);
+            btnComparar.Caption = "Comparar"; btnComparar.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
+            btnComparar.Click += btnComparar_Click;
+            pnlCmp.Dock = DockStyle.Top; pnlCmp.Height = 146; pnlCmp.Name = "pnlCmp";
+            pnlCmp.Controls.Add(lblCmpA); pnlCmp.Controls.Add(txtCmpA); pnlCmp.Controls.Add(lblCmpB); pnlCmp.Controls.Add(txtCmpB); pnlCmp.Controls.Add(btnComparar);
+            rtbCmp.Dock = DockStyle.Fill; rtbCmp.Font = new Font("Consolas", 9.5F); rtbCmp.Name = "rtbCmp"; rtbCmp.ReadOnly = true;
+            tabComparar.Controls.Add(rtbCmp);
+            tabComparar.Controls.Add(pnlCmp);
+            tabComparar.Name = "tabComparar";
+            tabComparar.Text = "Comparar árboles";
+            // 
             // lv
             // 
             lv.Columns.AddRange(new ColumnHeader[] { colId, colTipo, colNombre, colEfecto });
@@ -1266,6 +1294,7 @@ namespace GuildlandsTree.App
             // 
             tabMain.Controls.Add(tabArbol);
             tabMain.Controls.Add(tabResumen);
+            tabMain.Controls.Add(tabComparar);
             tabMain.Controls.Add(tabNodos);
             tabMain.Controls.Add(tabFicha);
             // 
@@ -1289,9 +1318,9 @@ namespace GuildlandsTree.App
             pnlFicha.Name = "pnlFicha";
             btnFichaAEquipo.Dock = DockStyle.Left;
             btnFichaAEquipo.Name = "btnFichaAEquipo";
-            btnFichaAEquipo.Text = "Pasar a Equipo (generar con este personaje)";
+            btnFichaAEquipo.Caption = "Pasar a Equipo (generar con este personaje)";
             btnFichaAEquipo.Width = 300;
-            btnFichaAEquipo.UseVisualStyleBackColor = true;
+            btnFichaAEquipo.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
             btnFichaAEquipo.Click += btnFichaAEquipo_Click;
             lblFichaInfo.Dock = DockStyle.Fill;
             lblFichaInfo.Name = "lblFichaInfo";
@@ -1333,7 +1362,7 @@ namespace GuildlandsTree.App
             // 
             // mnuArchivo
             // 
-            mnuArchivo.DropDownItems.AddRange(new ToolStripItem[] { mnuEjemplo, mnuSalir });
+            mnuArchivo.DropDownItems.AddRange(new ToolStripItem[] { mnuEjemplo, mnuImportarJuego, mnuAbrirPj, mnuGuardarPj, mnuSalir });
             mnuArchivo.Name = "mnuArchivo";
             mnuArchivo.Text = "&Archivo";
             // 
@@ -1342,6 +1371,18 @@ namespace GuildlandsTree.App
             mnuEjemplo.Name = "mnuEjemplo";
             mnuEjemplo.Text = "Cargar personaje de ejemplo (Scorpio)";
             mnuEjemplo.Click += mnuEjemplo_Click;
+            // 
+            // mnuAbrirPj / mnuGuardarPj
+            // 
+            mnuImportarJuego.Name = "mnuImportarJuego";
+            mnuImportarJuego.Text = "Importar del juego…";
+            mnuImportarJuego.Click += mnuImportarJuego_Click;
+            mnuAbrirPj.Name = "mnuAbrirPj";
+            mnuAbrirPj.Text = "Abrir personaje…";
+            mnuAbrirPj.Click += mnuAbrirPj_Click;
+            mnuGuardarPj.Name = "mnuGuardarPj";
+            mnuGuardarPj.Text = "Guardar personaje…";
+            mnuGuardarPj.Click += mnuGuardarPj_Click;
             // 
             // mnuSalir
             // 
@@ -1425,7 +1466,7 @@ namespace GuildlandsTree.App
             ((System.ComponentModel.ISupportInitialize)nudTime).EndInit();
             pnlLeft.ResumeLayout(false); pnlCampos.ResumeLayout(false); pnlCampos.PerformLayout(); pnlBotones.ResumeLayout(false);
             pnlRight.ResumeLayout(false); pnlEnlace.ResumeLayout(false); pnlEnlace.PerformLayout(); tabMain.ResumeLayout(false);
-            tabArbol.ResumeLayout(false); tabResumen.ResumeLayout(false); tabNodos.ResumeLayout(false); tabFicha.ResumeLayout(false);
+            tabArbol.ResumeLayout(false); tabResumen.ResumeLayout(false); tabNodos.ResumeLayout(false); tabFicha.ResumeLayout(false); pnlCmp.ResumeLayout(false); pnlCmp.PerformLayout(); tabComparar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)wvFicha).EndInit();
             menuMain.ResumeLayout(false);
             menuMain.PerformLayout();

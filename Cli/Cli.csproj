@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
     <None Include="..\guildlands_classes.json" Link="guildlands_classes.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\motor_juego.js" Link="motor_juego.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\datos_juego\defs.json" Link="defs.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\guildlands_tree_v5.json" Link="guildlands_tree_v5.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

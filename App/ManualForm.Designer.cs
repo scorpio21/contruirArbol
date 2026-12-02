@@ -5,7 +5,7 @@ partial class ManualForm
 {
     private System.ComponentModel.IContainer components = null;
     private RichTextBox rtbManual;
-    private Button btnCerrar;
+    private LaVolpe.Buttons.Net.LaVolpeButton btnCerrar;
     private Panel pnlPie;
 
     protected override void Dispose(bool disposing)
@@ -16,7 +16,7 @@ partial class ManualForm
 
     private void InitializeComponent()
     {
-        rtbManual = new RichTextBox(); btnCerrar = new Button(); pnlPie = new Panel();
+        rtbManual = new RichTextBox(); btnCerrar = new LaVolpe.Buttons.Net.LaVolpeButton(); pnlPie = new Panel();
         pnlPie.SuspendLayout(); SuspendLayout();
         // 
         // rtbManual
@@ -35,8 +35,8 @@ partial class ManualForm
         btnCerrar.Location = new Point(618, 8);
         btnCerrar.Name = "btnCerrar";
         btnCerrar.Size = new Size(100, 30);
-        btnCerrar.Text = "Cerrar";
-        btnCerrar.UseVisualStyleBackColor = true;
+        btnCerrar.Caption = "Cerrar";
+        btnCerrar.ButtonStyle = LaVolpe.Buttons.Net.BackStyle.WindowsXp;
         btnCerrar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         // 
         // pnlPie

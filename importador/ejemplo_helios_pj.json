@@ -1,0 +1,104 @@
+{
+ "formato": "guildlands-personaje-1",
+ "nombre": "Helios",
+ "raza": "dwarf",
+ "clase": "pirate",
+ "nivel": 22,
+ "mazmorras": 5,
+ "reparto": null,
+ "atributos_juego": [
+  35,
+  4,
+  3,
+  8,
+  26
+ ],
+ "puntos_sin_gastar": 0,
+ "equipo": {
+  "helm": {
+   "nombre": "Yelmo de Sombra",
+   "tipo": "Casco",
+   "rareza": "Común",
+   "nivel": 11,
+   "mods": [
+    [
+     "Vida",
+     "+15",
+     ""
+    ],
+    [
+     "Evasión",
+     "+1%",
+     ""
+    ]
+   ]
+  },
+  "weapon": {
+   "nombre": "Espada de Filo",
+   "tipo": "Arma",
+   "rareza": "Poco común",
+   "nivel": 22,
+   "mods": [
+    [
+     "Daño físico",
+     "+23",
+     ""
+    ],
+    [
+     "Chance de crítico",
+     "+2%",
+     ""
+    ]
+   ],
+   "tipoArma": "Espada"
+  },
+  "shield": {
+   "nombre": "Escudo de Acechador de las Dunas",
+   "tipo": "Escudo",
+   "rareza": "Común",
+   "nivel": 22,
+   "mods": [
+    [
+     "Armadura",
+     "+6%",
+     ""
+    ],
+    [
+     "Evasión",
+     "+1%",
+     ""
+    ]
+   ]
+  },
+  "chest": {
+   "nombre": "Pechera de Sombra",
+   "tipo": "Torso",
+   "rareza": "Poco común",
+   "nivel": 11,
+   "mods": [
+    [
+     "Vida",
+     "+30",
+     ""
+    ],
+    [
+     "Agilidad",
+     "+1",
+     ""
+    ],
+    [
+     "Evasión",
+     "+1%",
+     ""
+    ]
+   ]
+  },
+  "ring1": null,
+  "ring2": null,
+  "amulet": null,
+  "cape": null,
+  "otros": {
+   "mods": []
+  }
+ }
+}

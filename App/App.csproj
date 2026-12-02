@@ -10,7 +10,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
+    <Reference Include="LaVolpe.Buttons.Net">
+      <HintPath>..\lib\LaVolpe.Buttons.Net.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
+    <None Include="..\datos_juego\*.json" Link="datos_juego\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\guildlands_classes.json" Link="guildlands_classes.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\guildlands_render.json" Link="guildlands_render.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\guildlands_tree_v5.json" Link="guildlands_tree_v5.json" CopyToOutputDirectory="PreserveNewest" />

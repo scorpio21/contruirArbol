@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>LaVolpe.Buttons.Net</name>
+    </assembly>
+    <members>
+        <member name="T:LaVolpe.Buttons.Net.LaVolpeButtonPalette">
+            <summary>
+            Optional state palette for <see cref="T:LaVolpe.Buttons.Net.LaVolpeButton"/>.
+            Empty colors keep the original VB6-derived renderer behavior.
+            </summary>
+        </member>
+    </members>
+</doc>
